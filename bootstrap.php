@@ -211,6 +211,7 @@ if (TP_COMMON_AVAILABLE && class_exists('TpCommon\Auth\SsoGuard')) {
 // Core classes
 require_once BASE_PATH . '/core/Database.php';
 require_once BASE_PATH . '/core/Auth.php';
+require_once BASE_PATH . '/core/Services/LoginAlertNotifier.php';
 require_once BASE_PATH . '/core/Services/SettingsService.php';
 require_once BASE_PATH . '/core/Helpers.php';
 require_once BASE_PATH . '/core/ApiAuth.php';

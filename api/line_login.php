@@ -89,7 +89,12 @@ if (isset($_GET['token'])) {
         } catch (Exception $e) {
             // Ignore logging errors
         }
-        
+
+        // เพิ่งสร้าง session จาก token = ยืนยันตัวตนจริง เจ้าของบัญชีต้องรู้
+        if (class_exists('LoginAlertNotifier')) {
+            LoginAlertNotifier::notify((int)$result['user_id'], 'line');
+        }
+
         // Redirect to home
         header('Location: /');
         exit;
