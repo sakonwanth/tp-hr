@@ -149,8 +149,19 @@ jobs:
 
             cp -f .env /tmp/.env-hr-bak 2>/dev/null || true
             git fetch origin
+            # HEAD ของ checkout บน production หลุดเป็น detached ได้ (เช่นมีคนไป
+            # checkout commit ตรง ๆ) ตอนนั้น --abbrev-ref จะคืนคำว่า "HEAD" เฉย ๆ
+            # แล้ว origin/HEAD ไม่มีใน clone นี้ → git exit 128 และ set -e ทำให้
+            # deploy ล้มทั้งรอบ "ก่อน" จะได้อัปเดตไฟล์อะไรเลย (เกิดจริงรอบ 321deb70)
             BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "main")
+            if [ -z "$BRANCH" ] || [ "$BRANCH" = "HEAD" ]; then
+              echo "⚠️  HEAD เป็น detached — deploy main แล้วผูก HEAD กลับให้"
+              BRANCH="main"
+            fi
             git reset --hard "origin/$BRANCH"
+            # ผูก HEAD กลับเข้า branch เพื่อให้รอบถัดไปหา branch ได้ตามปกติ
+            # (reset --hard ข้างบนล้าง local change ไปแล้ว checkout -B จึงไม่ติด)
+            git symbolic-ref -q HEAD >/dev/null || git checkout -B "$BRANCH" "origin/$BRANCH"
             cp -f /tmp/.env-hr-bak .env 2>/dev/null || true
 
             if [ -n "$COMPOSER_BIN" ] && [ -f composer.json ]; then
