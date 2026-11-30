@@ -92,6 +92,13 @@ class Auth {
         // Log
         self::log('LOGIN', 'users', $user['id']);
 
+        // แจ้งเจ้าของบัญชีทาง LINE ผ่าน tp-crm — best effort ล้วน ๆ
+        // notify() ไม่ throw ไม่หน่วง response และไม่แตะค่าที่เมธอดนี้คืน
+        // class_exists เพราะ deploy อาจมาไม่ครบ ระบบล็อกอินต้องไม่ล้มตาม
+        if (class_exists('LoginAlertNotifier')) {
+            LoginAlertNotifier::notify((int)$user['id'], 'password');
+        }
+
         self::$user = null;
         self::$aclInstance = false;
         

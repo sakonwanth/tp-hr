@@ -45,6 +45,9 @@ jobs:
           find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
           echo "Syntax check passed"
 
+      - name: Login alert notifier contract
+        run: php tests/login_alert_notifier_test.php
+
       - name: HR ownership capture guard
         run: php tests/hr_ownership_test.php
 

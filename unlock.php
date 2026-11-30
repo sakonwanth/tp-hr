@@ -51,6 +51,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Unlocks tp-hr only. Any other locked project still wants its own.
             $sharedSession::markReauthenticated('tp-hr');
             Auth::log('session_unlock', 'users', (int)$user['id']);
+            // รหัสผ่านถูกกรอกและผ่านจริง = ยืนยันตัวตนรอบใหม่ ไม่ใช่การเดินเข้าหน้า
+            if (class_exists('LoginAlertNotifier')) {
+                LoginAlertNotifier::notify((int)$user['id'], 'reauth');
+            }
             redirect($target);
         }
 

@@ -46,6 +46,9 @@ jobs:
         run: |
           find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
           echo "OK"
+      - name: Login alert notifier contract
+        run: php tests/login_alert_notifier_test.php
+
       - name: Employee finance HR lifecycle contract
         run: php scripts/qa_employee_finance_hr_surface.php
       - name: Employee finance presentation audit
