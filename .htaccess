@@ -3,6 +3,16 @@
 # Enable URL Rewriting
 RewriteEngine On
 
+# Deny every path whose segment starts with a dot (/.github/, /.claude/, /.git/, ...)
+# The <FilesMatch "^\."> block below only sees the *file name*, so a request for
+# /.github/workflows/deploy.yml is matched as "deploy.yml" and sails straight through.
+# Only a rewrite rule can look at the whole path, so block it here.
+# .well-known must stay reachable: ACME writes /.well-known/acme-challenge/<token>
+# there to renew the TLS certificate, and blocking it breaks renewal (silently —
+# the site keeps working until the current certificate expires).
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule (^|/)\. - [F,L]
+
 # Pass Authorization header to PHP (required for Bearer tokens)
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
