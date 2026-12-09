@@ -92,7 +92,14 @@ if (isset($_GET['token'])) {
 
         // เพิ่งสร้าง session จาก token = ยืนยันตัวตนจริง เจ้าของบัญชีต้องรู้
         if (class_exists('LoginAlertNotifier')) {
-            LoginAlertNotifier::notify((int)$result['user_id'], 'line');
+            $deviceKey = class_exists(\TpCommon\Session\DeviceSessions::class)
+                ? \TpCommon\Session\DeviceSessions::login(
+                    $pdo,
+                    (int) $result['user_id'],
+                    (int) (defined('PWA_SESSION_LIFETIME') ? PWA_SESSION_LIFETIME : 3600)
+                )
+                : null;
+            LoginAlertNotifier::notify((int)$result['user_id'], 'line', deviceKey: $deviceKey);
         }
 
         // Redirect to home
