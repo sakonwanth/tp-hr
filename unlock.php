@@ -53,7 +53,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Auth::log('session_unlock', 'users', (int)$user['id']);
             // รหัสผ่านถูกกรอกและผ่านจริง = ยืนยันตัวตนรอบใหม่ ไม่ใช่การเดินเข้าหน้า
             if (class_exists('LoginAlertNotifier')) {
-                LoginAlertNotifier::notify((int)$user['id'], 'reauth');
+                $deviceRegistry = \TpCommon\Session\DeviceSessions::class;
+                $deviceKey = method_exists($deviceRegistry, 'currentDevice')
+                    ? $deviceRegistry::currentDevice($pdo, (int) $user['id'])
+                    : null;
+                LoginAlertNotifier::notify((int)$user['id'], 'reauth', deviceKey: $deviceKey);
             }
             redirect($target);
         }
