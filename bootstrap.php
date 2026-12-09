@@ -210,6 +210,9 @@ if (TP_COMMON_AVAILABLE && class_exists('TpCommon\Auth\SsoGuard')) {
 
 // Core classes
 require_once BASE_PATH . '/core/Database.php';
+if (class_exists(\TpCommon\Session\DeviceSessions::class)) {
+    \TpCommon\Session\DeviceSessions::check(static fn() => getDB(), (int) (defined("PWA_SESSION_LIFETIME") ? PWA_SESSION_LIFETIME : 3600));
+}
 require_once BASE_PATH . '/core/Auth.php';
 require_once BASE_PATH . '/core/Services/LoginAlertNotifier.php';
 require_once BASE_PATH . '/core/Services/SettingsService.php';

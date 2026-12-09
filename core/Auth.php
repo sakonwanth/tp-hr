@@ -95,8 +95,11 @@ class Auth {
         // แจ้งเจ้าของบัญชีทาง LINE ผ่าน tp-crm — best effort ล้วน ๆ
         // notify() ไม่ throw ไม่หน่วง response และไม่แตะค่าที่เมธอดนี้คืน
         // class_exists เพราะ deploy อาจมาไม่ครบ ระบบล็อกอินต้องไม่ล้มตาม
+        $deviceKey = class_exists(\TpCommon\Session\DeviceSessions::class)
+            ? \TpCommon\Session\DeviceSessions::login($pdo, (int) $user['id'], (int) (defined("PWA_SESSION_LIFETIME") ? PWA_SESSION_LIFETIME : 3600))
+            : null;
         if (class_exists('LoginAlertNotifier')) {
-            LoginAlertNotifier::notify((int)$user['id'], 'password');
+            LoginAlertNotifier::notify((int)$user['id'], 'password', deviceKey: $deviceKey);
         }
 
         self::$user = null;
@@ -109,6 +112,13 @@ class Auth {
      * Logout user
      */
     public static function logout(): void {
+        if (class_exists(\TpCommon\Session\DeviceSessions::class)) {
+            try {
+                \TpCommon\Session\DeviceSessions::end(getDB());
+            } catch (Throwable $e) {
+                error_log('Device session logout database unavailable');
+            }
+        }
         if (self::check()) {
             self::log('LOGOUT', 'users', self::id());
         }

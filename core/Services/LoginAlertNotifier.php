@@ -46,7 +46,7 @@ final class LoginAlertNotifier
      * @param array|null  $server     override $_SERVER (ใช้ในเทสต์)
      * @param array|null  $env        override $_ENV (ใช้ในเทสต์)
      */
-    public static function notify(int $userId, string $authMethod, ?array $server = null, ?array $env = null): void
+    public static function notify(int $userId, string $authMethod, ?array $server = null, ?array $env = null, ?string $deviceKey = null): void
     {
         try {
             $payload = self::buildPayload($userId, $authMethod, $server ?? $_SERVER);
@@ -65,6 +65,9 @@ final class LoginAlertNotifier
                 return;
             }
 
+            if ($deviceKey !== null) {
+                $payload['device_key'] = $deviceKey;
+            }
             self::dispatchAfterResponse($url, $apiKey, $payload);
         } catch (\Throwable $e) {
             error_log('LoginAlertNotifier notify: ' . $e->getMessage());
