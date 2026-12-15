@@ -15,7 +15,7 @@ try {
         $repo=$tmp.'/'.$scenario.'/app';mkdir($repo.'/vendor',0700,true);mkdir($repo.'/scripts',0700);if(!is_dir(dirname($repo.'/'.$runtime)))mkdir(dirname($repo.'/'.$runtime),0700,true);
         $git('init','-q');$git('config','user.name','Synthetic release test');$git('config','user.email','qa@example.invalid');
         file_put_contents($repo.'/'.$runtime,"<?php /* synthetic baseline */\n");file_put_contents($repo.'/runtime.css','baseline');
-        $autoload='<?php namespace TpCommon\\Hr; final class EmployeeFinancePolicy {public const MAX_TERM_MONTHS=12;public const MIN_MONTHLY_INSTALLMENT=2000.0;public static function rebuildExistingSchedule(){}}';
+        $autoload='<?php namespace TpCommon\\Hr; final class EmployeeFinancePolicy {public const MAX_TERM_MONTHS=12;public const MIN_MONTHLY_INSTALLMENT=500.0;public static function rebuildExistingSchedule(){}}';
         file_put_contents($repo.'/vendor/autoload.php',$autoload);
         $audit='<?php echo hash("sha256",getenv("MOCK_STATE_DIFF") && str_contains(file_get_contents('.var_export($runtime,true).'),"release") ? "after" : "before").PHP_EOL;';
         file_put_contents($repo.'/scripts/audit_employee_finance_release.php',$audit);

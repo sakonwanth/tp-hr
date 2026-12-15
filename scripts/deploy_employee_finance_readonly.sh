@@ -30,7 +30,7 @@ while IFS= read -r dirty; do
   echo "Preserving unrelated runtime change: $dirty"
 done < <(git diff --name-only)
 PHP_BIN=${PHP_BIN:-$(command -v php)}
-"$PHP_BIN" -r 'require "vendor/autoload.php";$c="TpCommon\\Hr\\EmployeeFinancePolicy";if(!class_exists($c)||$c::MAX_TERM_MONTHS!==12||$c::MIN_MONTHLY_INSTALLMENT!==2000.0||!method_exists($c,"rebuildExistingSchedule")){fwrite(STDERR,"Deploy the verified shared employee-finance policy first\\n");exit(1);}'
+"$PHP_BIN" -r 'require "vendor/autoload.php";$c="TpCommon\\Hr\\EmployeeFinancePolicy";if(!class_exists($c)||$c::MAX_TERM_MONTHS!==12||$c::MIN_MONTHLY_INSTALLMENT!==500.0||!method_exists($c,"rebuildExistingSchedule")){fwrite(STDERR,"Deploy the verified shared employee-finance policy first\\n");exit(1);}'
 AUDIT=$(mktemp)
 trap 'rm -f "$AUDIT"' EXIT
 git show "$TARGET:scripts/audit_employee_finance_release.php" > "$AUDIT"
