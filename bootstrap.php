@@ -7,6 +7,10 @@
 // Base path
 define('BASE_PATH', __DIR__);
 
+// Temporary staging-only activation lock. Never proceed to autoload/DB/session on staging.
+require_once BASE_PATH . '/core/StagingActivationGate.php';
+tpHrEnforceStagingActivationGate(BASE_PATH);
+
 if (PHP_SAPI !== 'cli') {
     $rid = trim((string) ($_SERVER['HTTP_X_REQUEST_ID'] ?? ''));
     if ($rid === '' || strlen($rid) > 64 || !preg_match('/^[A-Za-z0-9._@-]+$/', $rid)) {
@@ -126,6 +130,9 @@ if (TP_COMMON_AVAILABLE) {
         }
     }
 }
+
+// Also check the explicit APP_ENV loaded from .env before configuring DB or sessions.
+tpHrEnforceStagingActivationGate(BASE_PATH);
 
 // Config (defines constants: APP_NAME, APP_DEBUG, DB_HOST, HR_ROLES, etc.)
 require_once BASE_PATH . '/config/app.php';

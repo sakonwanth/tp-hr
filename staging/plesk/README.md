@@ -18,3 +18,11 @@
 
 ## Rollback / acceptance
 Only touch staging-specific resources. Remove/disable staging web hosting, DNS and credentials if setup cannot satisfy separation. Do not delete production resources. Keep backups and logs separately. Record staging host, certificate verification, distinct OS identity, allowlisted database/grant verification, isolation and tester authorization; never record password. Contact administrator if any isolation condition is unclear. Then proceed to separate CRM/HR application deployment and mobile integration.
+
+## Offline Phase 1 — reviewed baseline, not application activation
+
+The reviewed HR schema source is pinned by SHA-256 in `staging/schema/render_base_schema.py`: any change causes refusal. It replaces the original database selector with the fixed staging database, assembles **21 HR tables + 2 views** and **2 minimal synthetic CRM identity tables**, and adds fake TP/KP attendance, leave, document and settings data. The four test identities are disabled with invalid password markers and non-routable emails. Notifications are explicitly false. It never imports database/seed.sql, real employee rows or production credentials. This is deliberately a schema baseline only, not full CRM schema or current HR migrations; do not import this baseline into a real staging DB until dependency/migration review is complete (the disposable CI service is safe to reset).
+
+The PR CI uses a disposable MySQL 8.0 service, a limited database user and an empty production-named decoy schema. It checks data shapes, reporting views, leave math, disabled identities/notifications, and that the staging username cannot access the decoy. Never copy CI credentials to Plesk. No network calls to the actual host or deploy.
+
+Temporary activation lock: the staging branch's `bootstrap.php` blocks the known staging host, explicit APP_ENV=staging and a `.tp-hr-staging` marker with HTTP 503 / CLI exit 78 before normal DB/session initialization. A future reviewed change is required to unlock it. The marker is required on any eventual staging checkout; the lock also runs after the application env load. It does not protect independently reachable files which skip bootstrap, so continue publishing **only** the inert public/ maintenance directory until all access, dependency and outbound safeguards are verified. Leave production deploy untouched.

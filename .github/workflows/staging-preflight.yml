@@ -2,7 +2,10 @@ name: Staging preflight checks (no deployment)
 on:
   pull_request:
     paths:
-      - 'staging/plesk/**'
+      - 'staging/**'
+      - 'bootstrap.php'
+      - 'core/StagingActivationGate.php'
+      - 'database/schema.sql'
       - '.github/workflows/staging-preflight.yml'
 permissions:
   contents: read
@@ -19,4 +22,55 @@ jobs:
         run: |
           php -l staging/plesk/preflight.php
           php -l staging/plesk/tests/preflight-test.php
+          php -l core/StagingActivationGate.php
+          php -l bootstrap.php
           php staging/plesk/tests/preflight-test.php
+          php staging/plesk/tests/activation-gate-test.php
+          set +e
+          APP_ENV=staging php bootstrap.php
+          status=$?
+          set -e
+          test "$status" -eq 78
+      - name: Reviewed source schema renderer
+        run: |
+          python3 -m unittest discover -s staging/schema -v
+          python3 staging/schema/render_base_schema.py > /tmp/tphr-stage-baseline.sql
+  synthetic-schema:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: tphrstaging
+          MYSQL_USER: tphrstaging
+          MYSQL_PASSWORD: ci-only-stage-db-password-not-a-secret
+        ports:
+          - 127.0.0.1:13306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render reviewed source with synthetic fixtures
+        run: python3 staging/schema/render_base_schema.py > /tmp/tphr-stage-baseline.sql
+      - name: Create empty decoy production-named DB only in disposable CI service
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root -e 'CREATE DATABASE tp_crm;'
+      - name: Import using restricted staging user against CI service
+        env:
+          MYSQL_PWD: ci-only-stage-db-password-not-a-secret
+        run: |
+          mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u tphrstaging tphrstaging < /tmp/tphr-stage-baseline.sql
+      - name: Real MySQL baseline and isolation checks
+        run: python3 staging/schema/verify_base.py
+      - name: Decoy database stayed empty
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          test "$(mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='tp_crm'")" = 0
