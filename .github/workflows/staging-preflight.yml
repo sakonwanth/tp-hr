@@ -49,7 +49,7 @@ jobs:
         ports:
           - 127.0.0.1:13306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-cmd="mysqladmin ping --protocol=TCP -h 127.0.0.1 --silent"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
@@ -61,6 +61,14 @@ jobs:
         env:
           MYSQL_PWD: ci-only-root-password
         run: |
+          # The container may briefly report socket health while MySQL restarts
+          # after initialization; wait for the final TCP listener with credentials.
+          for attempt in $(seq 1 30); do
+            if mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root -e 'SELECT 1' >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
           mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root -e 'CREATE DATABASE tp_crm;'
       - name: Import using restricted staging user against CI service
         env:
