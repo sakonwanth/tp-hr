@@ -37,9 +37,13 @@ jobs:
           python3 staging/schema/render_base_schema.py > /tmp/tphr-stage-baseline.sql
   synthetic-schema:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mysql:8.0', 'mariadb:10.11']
     services:
       mysql:
-        image: mysql:8.0
+        image: ${{ matrix.image }}
         env:
           MYSQL_ROOT_PASSWORD: ci-only-root-password
           MYSQL_ROOT_HOST: "%"
@@ -75,10 +79,37 @@ jobs:
           MYSQL_PWD: ci-only-stage-db-password-not-a-secret
         run: |
           mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u tphrstaging tphrstaging < /tmp/tphr-stage-baseline.sql
-      - name: Real MySQL baseline and isolation checks
+      - name: Real database baseline and isolation checks
         run: python3 staging/schema/verify_base.py
       - name: Decoy database stayed empty
         env:
           MYSQL_PWD: ci-only-root-password
         run: |
           test "$(mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='tp_crm'")" = 0
+
+  live-static-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify inert Staging host (public GETs only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=https://hr-staging.tp-asset.com
+          curl --proto '=https' --fail --silent --show-error --max-time 20 -D /tmp/stage-headers "$url/" -o /tmp/stage-index
+          grep -Fq '<title>TP-HR Staging</title>' /tmp/stage-index
+          grep -Fq 'noindex,nofollow,noarchive' /tmp/stage-index
+          curl --proto '=https' --fail --silent --show-error --max-time 20 "$url/robots.txt" | grep -F 'Disallow: /'
+          # Public HTTPS-only redirect and absent authentication/source routes.
+          redirect=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{redirect_url}' http://hr-staging.tp-asset.com/)
+          test "$redirect" = "$url/"
+          for endpoint in /login.php /.env /database/schema.sql; do
+            code=$(curl --proto '=https' --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$url$endpoint")
+            case "$code" in 403|404) printf '%s blocked (%s)\n' "$endpoint" "$code";; *) echo "unexpected status $code for $endpoint"; exit 1;; esac
+          done
+          if grep -qi '^X-Robots-Tag:.*noindex' /tmp/stage-headers; then
+            echo 'X-Robots-Tag noindex present'
+          else
+            echo 'X-Robots-Tag missing; HTML meta and robots.txt remain verified (review nginx static handling)'
+          fi
+          echo 'PASS: HTTPS, maintenance page, robots.txt, redirect, and inactive application surface'
