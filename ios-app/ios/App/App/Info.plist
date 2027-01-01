@@ -12,7 +12,7 @@
 		<string>en</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-        <string>TP-HR</string>
+        <string>TP-HR Pilot</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,7 +27,11 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>LSRequiresIPhoneOS</key>
+	<key>NSCameraUsageDescription</key>
+    <string>ใช้กล้องเมื่อคุณเลือกถ่ายรูปยืนยันการลงเวลาเข้าออกงานในระบบทดสอบ</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>ใช้ตำแหน่งขณะใช้งานเพื่อยืนยันจุดลงเวลาที่คุณส่งในระบบทดสอบ</string>
+    <key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

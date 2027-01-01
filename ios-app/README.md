@@ -1,136 +1,76 @@
-# ios-app — TP-HR iOS wrapper (Capacitor)
+# TP-HR Mobile — Pilot 0.1.0 (iOS + Android)
 
-WKWebView shell around `https://hr.tp-asset.com`, built for **Ad Hoc**
-distribution: employees install it from a download link, not the App Store.
+โครงการต่อยอดจาก iOS Capacitor 8.5.0 เดิมของ TP-HR โดยคงโฟลเดอร์ `ios-app/`
+เพื่อไม่เปลี่ยน path ที่ production web server ป้องกันไว้แล้ว ทั้ง iOS และ Android
+รุ่นนี้เป็น **Pilot เท่านั้น** ไม่ใช่ release สำหรับพนักงานจริง
 
-The web app is the product. This wrapper exists only for what a PWA cannot do
-on iOS — Face ID, APNs, background location, native file downloads.
-
-> Not shipped to the web server. `ios-app/` is denied in `../.htaccess` and
-> `../deploy/nginx-deny-internal-paths.conf`. It lives inside the tp-hr repo
-> because `htdocs/` is not writable on the dev machine; splitting it into its
-> own repo later is a clean move — nothing here imports from the PHP app.
+- ชื่อบนเครื่อง: **TP-HR Pilot**
+- แยก Bundle ID/Application ID: `com.tpasset.tphr.pilot`
+- สงวน ID เดิม `com.tpasset.tphr` สำหรับ release ที่ผ่านการทดสอบและ review ในอนาคต
+- ค่าเริ่มต้น **local** ใช้หน้า bundled status เท่านั้น ไม่มีฐานข้อมูลหรือการล็อกอิน
+- **staging** ต้องกำหนด URL และ profile อย่างชัดเจน (ดูด้านล่าง)
+- ไม่ใช้ API key ของ `api/v1` ใน client; ไม่แตะ database, attendance, payroll หรือ SSO ของ production
+- ใช้ไอคอนเดิมของ TP-HR; กำหนด camera/location permission เฉพาะขณะใช้แอป
+- Android ปิด backup, cleartext traffic และ mixed content
 
 ## Prerequisites
 
-Xcode alone is not enough. **The iOS platform components must be downloaded**,
-which Xcode 26 does not do on install:
+- Node.js 22+ (CI uses 24), npm; Capacitor packages pinned at 8.5.0
+- Android Studio + Android SDK platform 36 / build-tools 36.0.0 + JDK 21
+- macOS + Xcode with iOS simulator runtime; iOS project already uses Swift Package Manager
+- No signing account needed for Android debug APK or iOS simulator.
+
+## Build / test (local profile)
+
+Run the following inside `ios-app/`:
 
 ```bash
-xcodebuild -downloadPlatform iOS
+npm ci
+npm test
+npm run build:android:debug  # android/app/build/outputs/apk/debug/app-debug.apk
+npm run build:sim            # macOS only, unsigned iOS simulator
 ```
 
-~8.5 GB. Until it finishes, `xcodebuild` fails with *"iOS 26.5 is not
-installed"* and no simulator can boot (`xcrun simctl list runtimes` is empty).
+Use `npm run open:android` / `npm run open:ios` to open native IDEs after
+`npm run sync:android` / `npm run sync:ios`. The local screen verifies that the
+app package and shell start; it does not run HR transactions.
+A debug APK can be installed by a developer on an Android test device;
+an unsigned iOS simulator build cannot be installed on a real iPhone.
+The GitHub Mobile Pilot workflow builds both using the local profile without any deployment or secrets.
 
-CocoaPods is **not** needed — Capacitor 8 uses Swift Package Manager.
+## Staging integration (must be provisioned first)
 
-Status: built and launched on an iPhone 17 simulator (iOS 26.5). The app loads
-production, renders the TP-HR login, and shows the correct home-screen icon.
+The following hosts are **proposed and not yet confirmed/deployed**:
+`hr-staging.tp-asset.com`, `crm-staging.tp-asset.com`.
 
-## Build and run
+Only after the staging web applications, isolated/sanitized database, credentials, TLS,
+cookie/session scope, and redirect targets are verified by the administrator:
 
 ```bash
-npm install
-npx cap sync ios
-npx cap open ios
+export TPHR_MOBILE_PROFILE=staging
+export TPHR_MOBILE_STAGING_URL=https://hr-staging.tp-asset.com/login.php
+npm run sync:android
+npm run sync:ios     # on macOS
 ```
 
-Then pick a simulator or device in Xcode and press Run. From the command line:
+This configuration loads existing HR web screens into the pilot only. It has
+a strict allowlist; no production domains, wildcard navigation, arbitrary URL,
+HTTP, or production profile may be used. Do **not** enable LINE login, shared
+CRM redirects, real notification providers, or automatic attendance in staging
+until they are isolated and confirmed. Use synthetic employee accounts.
+The local profile is restored by clearing both environment variables and syncing.
 
-```bash
-xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' build
-```
+Capacitor's `server.url` option is intended for development/live reload, **not
+production**. The staging wrapper is solely for proving compatibility with the
+existing application. It is not the production design. Native bridges and
+privileged plugins must not be exposed to remote pages.
 
-## Configuration
+## Release boundary
 
-`capacitor.config.json` sets `server.url` to production, so the app always
-loads the live site — there is no bundled web build to keep in sync, and a
-web deploy updates the app instantly with no resubmission.
+`npm run archive` and `npm run export:adhoc` explicitly block signed builds in
+this pilot. The old Ad Hoc build recipe and `ExportOptions.plist.example` are
+retained as historical references only; do not upload or distribute the pilot as
+production. The next phase creates a bundled mobile UI and user-scoped
+authenticated API, then implements safe native integrations and signed builds.
 
-It points at **`/login.php`**, not `/`. The root path serves a redirect shim
-that hands unauthenticated users to the TP-CRM SSO login, and that page is
-built for desktop — launching the app landed on a CRM screen whose content
-overflowed the phone viewport horizontally. `/login.php` is TP-HR's own
-mobile login and redirects to the dashboard when the session is still valid,
-so signed-in users never see it.
-
-`server.allowNavigation` lists the hosts allowed to stay inside the webview.
-`access.line.me` is there because LINE login would otherwise bounce out to
-Safari and lose the session on the way back.
-
-To point a build at a staging server, edit `server.url` and rebuild.
-
-## Ad Hoc distribution (≤100 devices/year)
-
-Requires an Apple Developer Program membership ($99/yr).
-
-1. Collect each employee's device UDID and register it at
-   developer.apple.com → Devices.
-2. Create an Ad Hoc provisioning profile covering `com.tpasset.tphr` and
-   those devices.
-3. Archive and export:
-
-```bash
-xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -archivePath build/App.xcarchive archive
-xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/ipa -exportOptionsPlist ExportOptions.plist
-```
-
-`ExportOptions.plist` (not committed — it names your team):
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>method</key><string>ad-hoc</string>
-  <key>teamID</key><string>YOUR_TEAM_ID</string>
-  <key>compileBitcode</key><false/>
-</dict>
-</plist>
-```
-
-4. Host `App.ipa` plus a `manifest.plist` on HTTPS with a trusted certificate,
-   and link to it:
-
-```
-itms-services://?action=download-manifest&url=https://hr.tp-asset.com/ios/manifest.plist
-```
-
-The link must be opened in **Safari** — Chrome on iOS ignores `itms-services`.
-
-### The annual chore
-
-Ad Hoc provisioning profiles expire after one year. When one lapses the app
-stops launching — it does not warn first. Re-sign and redistribute before the
-expiry date, and note it somewhere people will see it.
-
-Adding a device mid-year also means regenerating the profile and re-exporting.
-
-## What this wrapper does not do yet
-
-Nothing native is wired up. The shell renders the site; that is all. Each of
-these is a separate piece of work:
-
-| Capability | Plugin | Also needs |
-|---|---|---|
-| Face ID / Touch ID lock | `@capacitor-community/biometric-auth` | a lock screen in the web app |
-| APNs push | `@capacitor/push-notifications` | APNs key, device-token table, server sender |
-| Native camera for check-in selfies | `@capacitor/camera` | swap the web capture path |
-| Background GPS | `@capacitor/geolocation` + background mode | `NSLocationAlwaysUsageDescription`, App Review N/A for Ad Hoc |
-| Offline check-in queue | `@capacitor/preferences` or SQLite | conflict handling on sync |
-| PDF payslip downloads | `@capacitor/filesystem` | see below — this one is a known break, not just a gap |
-
-Until push is wired natively, the PWA's Web Push (see `../core/Services/PushService.php`)
-covers notifications on iOS 16.4+.
-
-### Known break: payslip PDF download
-
-`../payslip.php` downloads by POSTing a form with `target="_blank"`. WKWebView
-has no download manager, and a POST body does not survive being handed to an
-external browser — so in the wrapper that button does nothing, while it works
-fine in Safari and in the PWA.
-
-Fixing it means intercepting the download in native code and handing the bytes
-to `@capacitor/filesystem` + the share sheet. Until then, tell employees to
-open payslips in Safari, or ship the PWA to anyone who needs PDFs.
+See [MOBILE_ROADMAP.md](MOBILE_ROADMAP.md) for the technical and acceptance plan.

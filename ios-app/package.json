@@ -1,22 +1,29 @@
 {
-  "name": "tp-hr-ios",
-  "version": "1.0.0",
+  "name": "tp-hr-mobile-pilot",
+  "version": "0.1.0",
   "private": true,
-  "description": "Capacitor wrapper around hr.tp-asset.com for Ad Hoc distribution",
+  "description": "TP-HR cross-platform mobile pilot (local/staging only)",
   "license": "proprietary",
   "type": "commonjs",
   "scripts": {
-    "sync": "cap sync ios",
+    "test": "node --test tests/*.test.cjs",
+    "sync": "cap sync",
+    "sync:ios": "cap sync ios",
+    "sync:android": "cap sync android",
     "open": "cap open ios",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android",
     "build:sim": "cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build",
-    "archive": "cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -archivePath build/App.xcarchive archive",
-    "export:adhoc": "xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/ipa -exportOptionsPlist ExportOptions.plist"
+    "build:android:debug": "cap sync android && cd android && ./gradlew :app:assembleDebug",
+    "archive": "node scripts/block-release.cjs",
+    "export:adhoc": "node scripts/block-release.cjs"
   },
   "dependencies": {
-    "@capacitor/core": "^8.5.0",
-    "@capacitor/ios": "^8.5.0"
+    "@capacitor/android": "8.5.0",
+    "@capacitor/core": "8.5.0",
+    "@capacitor/ios": "8.5.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.5.0"
+    "@capacitor/cli": "8.5.0"
   }
 }

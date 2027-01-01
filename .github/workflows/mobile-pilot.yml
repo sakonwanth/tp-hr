@@ -1,0 +1,83 @@
+name: TP-HR Mobile Pilot
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/mobile-pilot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-pilot-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: ios-app
+
+jobs:
+  android:
+    name: Android pilot · debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TPHR_MOBILE_PROFILE: local
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ios-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install locked dependencies and test mobile contracts
+        run: |
+          npm ci
+          npm test
+      - name: Install Android SDK required by Capacitor 8
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Sync native Android and assemble debug APK
+        run: npm run build:android:debug
+      - name: Upload local-only pilot APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tp-hr-pilot-android-local
+          path: ios-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS pilot · unsigned simulator build
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      TPHR_MOBILE_PROFILE: local
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ios-app/package-lock.json
+      - name: Install locked dependencies and test mobile contracts
+        run: |
+          npm ci
+          npm test
+      - name: Verify Xcode installation
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - name: Build iOS simulator without signing
+        run: npm run build:sim
