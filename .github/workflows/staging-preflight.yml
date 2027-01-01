@@ -1,0 +1,22 @@
+name: Staging preflight checks (no deployment)
+on:
+  pull_request:
+    paths:
+      - 'staging/plesk/**'
+      - '.github/workflows/staging-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  preflight-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: PHP lint and staging safety tests
+        run: |
+          php -l staging/plesk/preflight.php
+          php -l staging/plesk/tests/preflight-test.php
+          php staging/plesk/tests/preflight-test.php
