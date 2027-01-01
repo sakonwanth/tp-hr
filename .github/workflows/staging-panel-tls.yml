@@ -1,0 +1,48 @@
+name: Staging Plesk public TLS inspection (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/staging-panel-tls.yml'
+permissions:
+  contents: read
+jobs:
+  public-certificate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect public certificate, without authentication or deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The documented corporate Plesk host. Read the public certificate only.
+          # No account credentials, SSH keys, tokens, web requests or host writes.
+          ip=147.50.255.75
+          port=8443
+          cert=$(mktemp)
+          trap 'rm -f "$cert"' EXIT
+          timeout 20 openssl s_client -connect "$ip:$port" -showcerts </dev/null 2>/dev/null \
+            | openssl x509 -out "$cert"
+          openssl x509 -in "$cert" -noout -subject -issuer -dates -ext subjectAltName
+          # The public DNS names in the certificate are candidates, not trusted
+          # endpoints. See if any concrete SAN resolves to the declared IP.
+          python3 - "$cert" "$ip" <<'PY'
+          import re, socket, subprocess, sys
+          cert, ip = sys.argv[1:]
+          san = subprocess.check_output(["openssl","x509","-in",cert,"-noout","-ext","subjectAltName"], text=True)
+          for name in sorted(set(re.findall(r"DNS:([A-Za-z0-9.-]+)(?=,|\s|$)",san))):
+              if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}",name):
+                  continue
+              try:
+                  addresses = {a[4][0] for a in socket.getaddrinfo(name,8443)}
+              except socket.gaierror:
+                  print(f"DNS: {name} (unresolved)")
+                  continue
+              print(f"DNS: {name}; matches declared IP: {ip in addresses}")
+              if ip not in addresses:
+                  continue
+              check = subprocess.run(["openssl","s_client","-connect",f"{ip}:8443","-servername",name,
+                                      "-verify_hostname",name,"-verify_return_error","-brief"],
+                                     input=b"",capture_output=True,timeout=15)
+              print(f"TLS trust and hostname validation: {name}; {'PASS' if check.returncode == 0 else 'FAIL'}")
+          PY
