@@ -17,6 +17,9 @@ CREATE TABLE users (
     last_name_th VARCHAR(100) NOT NULL,
     department VARCHAR(100),
     is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Auth::login updates these columns; CRM base schema defines both.
+    last_login TIMESTAMP NULL,
+    last_login_ip VARCHAR(45),
     FOREIGN KEY(role_id) REFERENCES roles(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO roles (id,name,display_name) VALUES (1,'Staff','Staff fixture'),(2,'Manager','Manager fixture'),(3,'HR','HR fixture');

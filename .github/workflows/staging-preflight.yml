@@ -81,6 +81,21 @@ jobs:
           mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u tphrstaging tphrstaging < /tmp/tphr-stage-baseline.sql
       - name: Real database baseline and isolation checks
         run: python3 staging/schema/verify_base.py
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Real HR Auth and isolated HTTP pilot (disposable CI only)
+        env:
+          TPHR_CI_AUTH_PILOT: '1'
+          TPHR_CI_DB_PASSWORD: ci-only-stage-db-password-not-a-secret
+        run: |
+          php -l staging/auth-pilot/db.php
+          php -l staging/auth-pilot/fixtures.php
+          php -l staging/auth-pilot/router.php
+          python3 staging/auth-pilot/test_http.py
+          python3 staging/schema/verify_base.py
       - name: Decoy database stayed empty
         env:
           MYSQL_PWD: ci-only-root-password
