@@ -44,8 +44,10 @@ jobs:
         run: |
           npm ci
           npm test
-      - name: Install Android SDK required by Capacitor 8
-        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Setup Android SDK command-line tools and required packages
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Sync native Android and assemble debug APK
         run: npm run build:android:debug
       - name: Upload local-only pilot APK
