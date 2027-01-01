@@ -110,21 +110,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          url=https://hr-staging.tp-asset.com
-          curl --proto '=https' --fail --silent --show-error --max-time 20 -D /tmp/stage-headers "$url/" -o /tmp/stage-index
-          grep -Fq '<title>TP-HR Staging</title>' /tmp/stage-index
-          grep -Fq 'noindex,nofollow,noarchive' /tmp/stage-index
-          curl --proto '=https' --fail --silent --show-error --max-time 20 "$url/robots.txt" | grep -F 'Disallow: /'
-          # Public HTTPS-only redirect and absent authentication/source routes.
-          redirect=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{redirect_url}' http://hr-staging.tp-asset.com/)
-          test "$redirect" = "$url/"
-          for endpoint in /login.php /.env /database/schema.sql; do
-            code=$(curl --proto '=https' --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$url$endpoint")
-            case "$code" in 403|404) printf '%s blocked (%s)\n' "$endpoint" "$code";; *) echo "unexpected status $code for $endpoint"; exit 1;; esac
+          for component in hr crm; do
+            url="https://${component}-staging.tp-asset.com"
+            expected_title="TP-${component^^} Staging"
+            curl --proto '=https' --fail --silent --show-error --max-time 20 -D /tmp/stage-headers "$url/" -o /tmp/stage-index
+            grep -Fq "<title>${expected_title}</title>" /tmp/stage-index
+            grep -Fq 'noindex,nofollow,noarchive' /tmp/stage-index
+            curl --proto '=https' --fail --silent --show-error --max-time 20 "$url/robots.txt" | grep -F 'Disallow: /'
+            # Public HTTPS-only redirect and absent authentication/source routes.
+            redirect=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{redirect_url}' "http://${component}-staging.tp-asset.com/")
+            test "$redirect" = "$url/"
+            for endpoint in /login.php /.env /database/schema.sql; do
+              code=$(curl --proto '=https' --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$url$endpoint")
+              case "$code" in 403|404) printf '%s blocked (%s)\n' "$endpoint" "$code";; *) echo "unexpected status $code for $endpoint"; exit 1;; esac
+            done
+            if grep -qi '^X-Robots-Tag:.*noindex' /tmp/stage-headers; then
+              echo 'X-Robots-Tag noindex present'
+            else
+              echo 'X-Robots-Tag missing; HTML meta and robots.txt remain verified (review nginx static handling)'
+            fi
+            echo "PASS: ${component} HTTPS, maintenance page, robots.txt, redirect, and inactive application surface"
           done
-          if grep -qi '^X-Robots-Tag:.*noindex' /tmp/stage-headers; then
-            echo 'X-Robots-Tag noindex present'
-          else
-            echo 'X-Robots-Tag missing; HTML meta and robots.txt remain verified (review nginx static handling)'
-          fi
-          echo 'PASS: HTTPS, maintenance page, robots.txt, redirect, and inactive application surface'

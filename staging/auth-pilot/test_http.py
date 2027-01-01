@@ -105,12 +105,14 @@ def main():
                 require(a.request('/leave')[0] == 401, 'Unauthenticated leave denied')
                 require(a.request('/csrf', host='tp-asset.com')[0] == 404, 'Non-pilot host denied')
                 require(a.request('/router.php')[0] == 404, 'Source route denied')
+                # Start a fresh session so PHP emits the initial Set-Cookie header.
+                a = Client()
                 status, _, cookies, headers = a.request('/csrf')
                 require(status == 200 and len(a.csrf) == 64, 'CSRF provisioned')
                 cookie = next(c for c in cookies if '__Host-TPHRSTAGE=' in c).lower()
                 require(all(attr in cookie for attr in ['secure', 'httponly', 'samesite=strict', 'path=/'])
                         and 'domain=' not in cookie, 'Host-only secure session cookie; no production shared cookie')
-                require(headers.get('Cache-Control') == 'no-store', 'Responses not cached')
+                require('no-store' in headers.get('Cache-Control', ''), 'Responses not cached')
                 old_session, old_csrf = a.cookie, a.csrf
                 require(a.login(NAMES[0], csrf=False)[0] == 403, 'Missing login CSRF denied')
                 require(a.login(NAMES[0], 'incorrect-password')[0] == 401, 'Wrong password denied')
