@@ -107,6 +107,20 @@ def main():
                 status,body,_,_=b.request()
                 check(status==200 and 'TEST-KP-001' in body and 'LATE' in body and 'DEMO-DOC-001' in body and 'DEMO-LEAVE-001' not in body,'KP staff cannot see TP leave')
                 check(TEST_PASSWORDS[902] not in body and 'password_hash' not in body,'No credentials in response')
+                old_b=b.cookie
+                # Force idle expiry on the disposable server-side session (not production code).
+                session_file=private/'sessions'/('sess_'+old_b)
+                original=session_file.read_text()
+                session_file.write_text(re.sub(r'pilot_last\|i:[0-9]+;',f'pilot_last|i:{int(time.time())-901};',original))
+                check(b.request()[0]==303 and 'เข้าสู่ระบบทดสอบ' in b.request()[1],'Idle expiry destroys session')
+                # Clear CI-only rate state for a new sign-in and verify absolute expiry.
+                (private/'limits/login.json').unlink()
+                check(b.login('fixture_kp_staff',TEST_PASSWORDS[902])[0]==303,'KP reauth after idle expiry')
+                session_file=private/'sessions'/('sess_'+b.cookie)
+                original=session_file.read_text()
+                session_file.write_text(re.sub(r'pilot_start\|i:[0-9]+;',f'pilot_start|i:{int(time.time())-3601};',original))
+                check(b.request()[0]==303 and 'เข้าสู่ระบบทดสอบ' in b.request()[1],'Absolute expiry destroys session')
+                check(b.login('fixture_kp_staff',TEST_PASSWORDS[902])[0]==303,'KP reauth after absolute expiry')
                 bad=Browser(); bad.request(); bad.login('fixture_tp_staff','incorrect')
                 # No need to rely on fixed wall-clock minute; pin current rate bucket with test-only file.
                 import json
@@ -117,7 +131,7 @@ def main():
                 cli('activate','901',secret=secrets.token_urlsafe(27)+'\n',success=False)
                 check(True,'Credential activation refused while web pilot enabled')
                 cli('disable','902')
-                check('เข้าสู่ระบบทดสอบ' in b.request()[1],'Revoked staff cannot reuse existing cookie')
+                check(b.request()[0]==303 and 'เข้าสู่ระบบทดสอบ' in b.request()[1],'Revoked staff cannot reuse existing cookie')
                 cli('disable','901'); configure(False)
                 check(Browser().request()[0]==503,'Rollback disables pilot')
                 check(sql("SELECT COUNT(*) FROM tphrstaging.users WHERE is_active=0 AND password='!DISABLED'")=='4','All four fixtures disabled after test')

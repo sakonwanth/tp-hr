@@ -146,7 +146,15 @@ function stageStaff(): ?array {
     if (($now-(int)($_SESSION['pilot_last']??0)) >= 900 || ($now-(int)($_SESSION['pilot_start']??0)) >= 3600) {
         Auth::logout(); return null;
     }
-    $user=Auth::user();
+    // Existing Auth::user assigns PDO fetch(false) to a typed nullable array if
+    // an account becomes inactive mid-session. Revalidate before calling it;
+    // on a race, fail closed and destroy the session rather than expose data.
+    $id=(int)Auth::id();
+    if (!in_array($id,[901,902],true)) { Auth::logout(); return null; }
+    $stmt=getDB()->prepare("SELECT COUNT(*) FROM users WHERE id=? AND is_active=1 AND is_test_account=1 AND account_type='TEST' AND is_employee=0 AND role_id=1");
+    $stmt->execute([$id]);
+    if ((int)$stmt->fetchColumn()!==1) { Auth::logout(); return null; }
+    try { $user=Auth::user(); } catch (TypeError $e) { Auth::logout(); return null; }
     if (!$user || !in_array((int)$user['id'],[901,902],true) || (int)$user['is_test_account']!==1
         || $user['account_type']!=='TEST' || (int)$user['is_employee']!==0 || $user['role_name']!=='Staff') {
         if (Auth::check()) Auth::logout();

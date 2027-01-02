@@ -30,8 +30,8 @@ try {
     require $authPath;
     stageCheck(!class_exists('LoginAlertNotifier',false) && !class_exists(\TpCommon\Session\DeviceSessions::class,false),'Unexpected integration');
     $user=stageStaff();
-    // stageStaff() may expire/destroy a session; start a new empty strict session before a new CSRF token.
-    if (session_status()!==PHP_SESSION_ACTIVE) stageSessionStart();
+    // Expired/revoked sessions are destroyed. A fresh request provisions a new CSRF token.
+    if (session_status()!==PHP_SESSION_ACTIVE) { header('Location: /login.php',true,303); exit; }
     $message='';
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         if ((int)($_SERVER['CONTENT_LENGTH']??0)>4096
