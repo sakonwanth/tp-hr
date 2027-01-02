@@ -1,0 +1,53 @@
+name: Limited staging web pilot (CI only)
+on:
+  pull_request:
+    paths:
+      - 'staging/limited-pilot/**'
+      - 'staging/schema/**'
+      - 'core/Auth.php'
+      - '.github/workflows/staging-limited-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-web-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_DATABASE: tphrstaging
+          MYSQL_USER: tphrstaging
+          MYSQL_PASSWORD: ci-only-stage-db-password-not-a-secret
+        volumes:
+          - /tmp/tphr-ci-socket:/run/mysqld
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Syntax and reviewed schema
+        run: |
+          find staging/limited-pilot -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          python3 staging/schema/render_core_v1.py > /tmp/tphr-core-v1.sql
+      - name: Set up restricted local user in disposable CI database
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          mysql --socket=/tmp/tphr-ci-socket/mysqld.sock -u root -e "CREATE DATABASE tp_crm; CREATE USER 'tphrstaging'@'localhost' IDENTIFIED BY 'ci-only-stage-db-password-not-a-secret'; GRANT ALL PRIVILEGES ON tphrstaging.* TO 'tphrstaging'@'localhost';"
+      - name: Install core schema as separate staging user
+        env:
+          MYSQL_PWD: ci-only-stage-db-password-not-a-secret
+        run: |
+          mysql --socket=/tmp/tphr-ci-socket/mysqld.sock -u tphrstaging tphrstaging < /tmp/tphr-core-v1.sql
+          if mysql --socket=/tmp/tphr-ci-socket/mysqld.sock -u tphrstaging -e 'USE tp_crm'; then exit 1; fi
+      - name: Verify real Auth limited web pilot and isolation
+        run: python3 staging/limited-pilot/tests/test_pilot.py
