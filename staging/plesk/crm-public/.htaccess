@@ -1,0 +1,12 @@
+Options -Indexes
+DirectoryIndex index.html
+<IfModule mod_headers.c>
+Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
+RewriteRule ^(?:config|database|core|vendor|storage|staging)(?:/|$) - [F,L,NC]
+RewriteRule \.(?:env|ini|sql|log|bak|php|phtml|phar)$ - [F,L,NC]
+</IfModule>

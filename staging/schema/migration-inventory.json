@@ -1,0 +1,346 @@
+{
+  "source_commit": "e0b695df560df9ccd1c08f495ed93377bb2d6292",
+  "scope": "Inventory only; no migration approved for Plesk execution. Automated pattern scan; findings not exhaustive.",
+  "migration_count": 30,
+  "migrations": [
+    {
+      "path": "database/migrations/2026_04_21_external_api.sql",
+      "git_blob_sha1": "febd202fda1998c4bbf55a7d44418206d160c5ab",
+      "table_reference_candidates": [
+        "hr_api_keys",
+        "hr_api_request_logs"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_04_21_probation_salary.sql",
+      "git_blob_sha1": "f39dc34764fd710b1511db878ee2e836f146cb59",
+      "table_reference_candidates": [
+        "users"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_04_21_unify_hr_source_of_truth.sql",
+      "git_blob_sha1": "4eda202694c8728f9c9dee1ee3c181b2f4f85aa3",
+      "table_reference_candidates": [
+        "hr_attendances",
+        "attendance_logs"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "INSERT IGNORE INTO"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_04_21_unify_phase1b_compat_cols.sql",
+      "git_blob_sha1": "07e5ff95595d27b16712aab9ecfa98e3bd1b24ea",
+      "table_reference_candidates": [
+        "hr_attendances"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_04_21_unify_phase2_archive_legacy.sql",
+      "git_blob_sha1": "d914bbcaf306f0aabc7ed4be93a383dc32f1375f",
+      "table_reference_candidates": [
+        "attendance_logs",
+        "leave_requests",
+        "leave_types",
+        "leave_balances",
+        "attendance_monthly_summary"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "RENAME TABLE"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_04_21_work_mode.sql",
+      "git_blob_sha1": "02db03ddf1bfb7fd6f4f7c73b27f1436fc6cce94",
+      "table_reference_candidates": [
+        "users"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_04_27_hr_api_keys_service_user_id.sql",
+      "git_blob_sha1": "d130239e6593e2fa3e73d18c1cc96ab9e517e869",
+      "table_reference_candidates": [
+        "hr_api_keys"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_04_30_attendance_adjustment_approval_flow.sql",
+      "git_blob_sha1": "1f4d975522e482a16c286ae08eb1ce32f8b13517",
+      "table_reference_candidates": [
+        "hr_attendance_adjustments",
+        "hr_attendances",
+        "users"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_04_30_preflight_schema_reconcile_additive.sql",
+      "git_blob_sha1": "3feee3065be9ac83af41df11a1db3090b9ea2d2e",
+      "table_reference_candidates": [
+        "users",
+        "hr_attendances",
+        "hr_attendance_outside_requests",
+        "hr_employee_schedules",
+        "hr_work_shifts",
+        "hr_dayoff_requests",
+        "hr_api_keys",
+        "hr_api_request_logs",
+        "ot_requests",
+        "employee_salary_setup",
+        "payroll_runs",
+        "payroll_slips",
+        "payroll_slip_tokens",
+        "cross_domain_tokens",
+        "system_settings",
+        "hr_settings"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "INSERT INTO",
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_05_04_company_holidays_2026_minimum_13.sql",
+      "git_blob_sha1": "2cdb266be65b97fcaa412b3993da15324069335d",
+      "table_reference_candidates": [
+        "hr_holidays"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "DELETE FROM",
+        "INSERT INTO"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_05_04_thai_holiday_api_sources.sql",
+      "git_blob_sha1": "79fabe642b47f0b4e970229208e0c90b061c3583",
+      "table_reference_candidates": [
+        "hr_thai_holiday_sources",
+        "hr_holidays"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_05_27_payroll_deduction_config.sql",
+      "git_blob_sha1": "f2a1132ea340c62acb62da59cebdfbae2b9852ce",
+      "table_reference_candidates": [
+        "system_settings",
+        "users",
+        "employee_salary_setup",
+        "payroll_slips"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "INSERT INTO",
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_05_27_salary_setup_versioning.sql",
+      "git_blob_sha1": "84eeef8ae2b76c455f026a4ebc7d0571c337b1f4",
+      "table_reference_candidates": [
+        "employee_salary_setup",
+        "information_schema.statistics"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "PREPARE",
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_05_28_payroll_benefit_company_start_months.sql",
+      "git_blob_sha1": "ec96451cb7290854ff724661f1d3867b7b4c2f5e",
+      "table_reference_candidates": [
+        "system_settings"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "INSERT INTO",
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_05_31_hr_holiday_work_exceptions.sql",
+      "git_blob_sha1": "14cd8394805fc8ec2a5d041bbf9d6cf69806bb06",
+      "table_reference_candidates": [
+        "hr_holiday_work_exceptions",
+        "users"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_07_01_hr_payroll_manual_items.sql",
+      "git_blob_sha1": "cdec0a0090492b7cd864efb7c690e3c1c77ba36b",
+      "table_reference_candidates": [
+        "hr_payroll_manual_items",
+        "users"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_07_16_outside_request_pending_unique.sql",
+      "git_blob_sha1": "f05e4a5028e3d1d02e534c9d8e3334def18f3879",
+      "table_reference_candidates": [
+        "hr_attendance_outside_requests"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_07_17_outside_direction_status.sql",
+      "git_blob_sha1": "eecf512b4a52261e120e7cd8abc205d55852fd9d",
+      "table_reference_candidates": [
+        "hr_attendances",
+        "hr_attendance_outside_requests"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_07_28_attendance_personal_exemption.sql",
+      "git_blob_sha1": "bdec94b1be367327e4c82caf4d0c95636d7bee42",
+      "table_reference_candidates": [
+        "users"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_07_29_employee_finance_lifecycle.sql",
+      "git_blob_sha1": "4bbb0cb0bd510ce5dc8cabbc8a127dfddbc3fa5e",
+      "table_reference_candidates": [
+        "hr_employee_loans",
+        "hr_salary_advances",
+        "hr_loan_repayments",
+        "hr_employee_finance_audit_logs"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_07_30_employee_finance_payroll_links.sql",
+      "git_blob_sha1": "14fc5e5c21a12c14e7cdcb1d2f911599818ed06f",
+      "table_reference_candidates": [
+        "hr_employee_finance_payroll_links"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_07_30_payroll_month_end_calendar.sql",
+      "git_blob_sha1": "81b160270f1508fb7e4dda21fd0405c04b41b2ef",
+      "table_reference_candidates": [
+        "system_settings",
+        "payroll_runs",
+        "hr_loan_repayments"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "INSERT INTO",
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_08_07_hr_push_subscriptions.sql",
+      "git_blob_sha1": "150e386f20faac4f4b9ed8eb6fa8a9edd1311dcb",
+      "table_reference_candidates": [
+        "hr_push_subscriptions"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_08_11_hr_push_subscriptions_app.sql",
+      "git_blob_sha1": "082e0b5f3ac09607b7a4712b21e362e8f2d539d9",
+      "table_reference_candidates": [
+        "hr_push_subscriptions"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_08_24_employee_finance_repayments.sql",
+      "git_blob_sha1": "a9d219e84a1f0ca30c070448ac72603700939a7d",
+      "table_reference_candidates": [
+        "hr_salary_advances",
+        "hr_employee_loans",
+        "hr_employee_finance_receipt_sequences",
+        "hr_employee_finance_repayments_received",
+        "hr_employee_finance_repayment_allocations",
+        "hr_loan_repayments",
+        "hr_employee_finance_accounting_outbox"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_08_26_employee_finance_disbursement_method.sql",
+      "git_blob_sha1": "b3ee990b006d27daa0ce1ba790caff47716f5091",
+      "table_reference_candidates": [
+        "hr_salary_advances",
+        "hr_employee_loans"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    },
+    {
+      "path": "database/migrations/2026_09_02_planned_late_approval_workflow.sql",
+      "git_blob_sha1": "f54096677acc0999f8628dde2aa0ae5ee1e7f226",
+      "table_reference_candidates": [
+        "hr_attendances"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_09_16_attendance_discipline.sql",
+      "git_blob_sha1": "7b90c445ba8689b26b6054251ce05a1d1c7dd067",
+      "table_reference_candidates": [
+        "hr_discipline_rules",
+        "hr_discipline_cases",
+        "hr_discipline_case_events",
+        "hr_warning_letters",
+        "hr_warning_acknowledgements",
+        "hr_discipline_audit_logs"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "INSERT INTO",
+        "UPDATE_TOKEN_REQUIRES_MANUAL_REVIEW"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_11_05_hr_organization.sql",
+      "git_blob_sha1": "38b1d2a21c6df157de8c701347fc41ea04f539a7",
+      "table_reference_candidates": [
+        "hr_workplaces",
+        "hr_location_workplaces",
+        "hr_org_assignments",
+        "hr_org_history",
+        "hr_org_mutex"
+      ],
+      "explicit_rewrite_or_dynamic_sql": [
+        "INSERT IGNORE INTO"
+      ]
+    },
+    {
+      "path": "database/migrations/2026_11_09_attendance_capture_evidence.sql",
+      "git_blob_sha1": "587175a0770f74997477d87a20304de71bf538cb",
+      "table_reference_candidates": [
+        "hr_attendances"
+      ],
+      "explicit_rewrite_or_dynamic_sql": []
+    }
+  ]
+}

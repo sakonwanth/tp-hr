@@ -1,0 +1,284 @@
+{
+  "version": "core-v1",
+  "engine": "MariaDB 10.11",
+  "scope": "Fresh Staging DB only; core HR/CRM identity, attendance, leave, documents, organization schema. Not the complete app, excludes payroll, employee finance, push, full CRM and production data.",
+  "source_hr_commit": "f6050fbcf0dcd211fee5596bd9de7eafdc26c76e",
+  "source_crm_commit": "4ef1e7e00d37a07c1d67f0f15a36eb662f9da615",
+  "migrations": [
+    {
+      "path": "database/migrations/2026_04_21_external_api.sql",
+      "blob_sha1": "febd202fda1998c4bbf55a7d44418206d160c5ab",
+      "source_statements": 2,
+      "approved_ddl_indices": [
+        0,
+        1
+      ],
+      "decision": "Empty API-key/log tables only; no keys are installed."
+    },
+    {
+      "path": "database/migrations/2026_04_21_probation_salary.sql",
+      "blob_sha1": "f39dc34764fd710b1511db878ee2e836f146cb59",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Superseded by selected 04-30 compatibility DDL; payroll not enabled."
+    },
+    {
+      "path": "database/migrations/2026_04_21_unify_hr_source_of_truth.sql",
+      "blob_sha1": "4eda202694c8728f9c9dee1ee3c181b2f4f85aa3",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Legacy attendance copy: unnecessary for fresh staging, never copy employee records."
+    },
+    {
+      "path": "database/migrations/2026_04_21_unify_phase1b_compat_cols.sql",
+      "blob_sha1": "07e5ff95595d27b16712aab9ecfa98e3bd1b24ea",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Superseded by 04-30 idempotent late-excuse columns."
+    },
+    {
+      "path": "database/migrations/2026_04_21_unify_phase2_archive_legacy.sql",
+      "blob_sha1": "d914bbcaf306f0aabc7ed4be93a383dc32f1375f",
+      "source_statements": 5,
+      "approved_ddl_indices": [],
+      "decision": "Legacy table renames: not applicable to a fresh schema."
+    },
+    {
+      "path": "database/migrations/2026_04_21_work_mode.sql",
+      "blob_sha1": "02db03ddf1bfb7fd6f4f7c73b27f1436fc6cce94",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Superseded by 04-30 work-mode column."
+    },
+    {
+      "path": "database/migrations/2026_04_27_hr_api_keys_service_user_id.sql",
+      "blob_sha1": "d130239e6593e2fa3e73d18c1cc96ab9e517e869",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Superseded by 04-30 service-user column and index."
+    },
+    {
+      "path": "database/migrations/2026_04_30_attendance_adjustment_approval_flow.sql",
+      "blob_sha1": "1f4d975522e482a16c286ae08eb1ce32f8b13517",
+      "source_statements": 5,
+      "approved_ddl_indices": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "decision": "Baseline has the table; apply compatibility columns, status, indexes."
+    },
+    {
+      "path": "database/migrations/2026_04_30_preflight_schema_reconcile_additive.sql",
+      "blob_sha1": "3feee3065be9ac83af41df11a1db3090b9ea2d2e",
+      "source_statements": 44,
+      "approved_ddl_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        22,
+        23,
+        25
+      ],
+      "decision": "Identity shape, attendance and scheduling, API service-user and overtime. Payroll/token schema and settings deferred; no data inserts."
+    },
+    {
+      "path": "database/migrations/2026_05_04_company_holidays_2026_minimum_13.sql",
+      "blob_sha1": "2cdb266be65b97fcaa412b3993da15324069335d",
+      "source_statements": 2,
+      "approved_ddl_indices": [],
+      "decision": "Calendar replacement deletes rows and uses historical dates; no production holiday policy copied."
+    },
+    {
+      "path": "database/migrations/2026_05_04_thai_holiday_api_sources.sql",
+      "blob_sha1": "79fabe642b47f0b4e970229208e0c90b061c3583",
+      "source_statements": 4,
+      "approved_ddl_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "decision": "Empty holiday source table and identifiers; no scheduler or external calls."
+    },
+    {
+      "path": "database/migrations/2026_05_27_payroll_deduction_config.sql",
+      "blob_sha1": "f2a1132ea340c62acb62da59cebdfbae2b9852ce",
+      "source_statements": 4,
+      "approved_ddl_indices": [],
+      "decision": "Payroll configuration and salary/withholding contract deferred."
+    },
+    {
+      "path": "database/migrations/2026_05_27_salary_setup_versioning.sql",
+      "blob_sha1": "84eeef8ae2b76c455f026a4ebc7d0571c337b1f4",
+      "source_statements": 7,
+      "approved_ddl_indices": [],
+      "decision": "Contains deduplication deletes, updates, dynamic SQL; defer until payroll schema is reviewed."
+    },
+    {
+      "path": "database/migrations/2026_05_28_payroll_benefit_company_start_months.sql",
+      "blob_sha1": "ec96451cb7290854ff724661f1d3867b7b4c2f5e",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Payroll business settings not imported."
+    },
+    {
+      "path": "database/migrations/2026_05_31_hr_holiday_work_exceptions.sql",
+      "blob_sha1": "14cd8394805fc8ec2a5d041bbf9d6cf69806bb06",
+      "source_statements": 1,
+      "approved_ddl_indices": [
+        0
+      ],
+      "decision": "Empty attendance exception table only."
+    },
+    {
+      "path": "database/migrations/2026_07_01_hr_payroll_manual_items.sql",
+      "blob_sha1": "cdec0a0090492b7cd864efb7c690e3c1c77ba36b",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Payroll feature deferred."
+    },
+    {
+      "path": "database/migrations/2026_07_16_outside_request_pending_unique.sql",
+      "blob_sha1": "f05e4a5028e3d1d02e534c9d8e3334def18f3879",
+      "source_statements": 2,
+      "approved_ddl_indices": [
+        0,
+        1
+      ],
+      "decision": "Generated key and uniqueness preventing duplicate pending requests."
+    },
+    {
+      "path": "database/migrations/2026_07_17_outside_direction_status.sql",
+      "blob_sha1": "eecf512b4a52261e120e7cd8abc205d55852fd9d",
+      "source_statements": 3,
+      "approved_ddl_indices": [
+        0
+      ],
+      "decision": "Add independent direction status columns; skip historical backfills."
+    },
+    {
+      "path": "database/migrations/2026_07_28_attendance_personal_exemption.sql",
+      "blob_sha1": "bdec94b1be367327e4c82caf4d0c95636d7bee42",
+      "source_statements": 2,
+      "approved_ddl_indices": [
+        0
+      ],
+      "decision": "Add exemption flag only; skip employee-specific UPDATE."
+    },
+    {
+      "path": "database/migrations/2026_07_29_employee_finance_lifecycle.sql",
+      "blob_sha1": "4bbb0cb0bd510ce5dc8cabbc8a127dfddbc3fa5e",
+      "source_statements": 4,
+      "approved_ddl_indices": [],
+      "decision": "Employee finance base tables not in reviewed HR schema; defer."
+    },
+    {
+      "path": "database/migrations/2026_07_30_employee_finance_payroll_links.sql",
+      "blob_sha1": "14fc5e5c21a12c14e7cdcb1d2f911599818ed06f",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Payroll and employee-finance linkage deferred."
+    },
+    {
+      "path": "database/migrations/2026_07_30_payroll_month_end_calendar.sql",
+      "blob_sha1": "81b160270f1508fb7e4dda21fd0405c04b41b2ef",
+      "source_statements": 3,
+      "approved_ddl_indices": [],
+      "decision": "Updates salary and repayment dates; defer and resolve system_settings contract discrepancy."
+    },
+    {
+      "path": "database/migrations/2026_08_07_hr_push_subscriptions.sql",
+      "blob_sha1": "150e386f20faac4f4b9ed8eb6fa8a9edd1311dcb",
+      "source_statements": 1,
+      "approved_ddl_indices": [],
+      "decision": "Push deferred; no devices or subscriptions."
+    },
+    {
+      "path": "database/migrations/2026_08_11_hr_push_subscriptions_app.sql",
+      "blob_sha1": "082e0b5f3ac09607b7a4712b21e362e8f2d539d9",
+      "source_statements": 2,
+      "approved_ddl_indices": [],
+      "decision": "Push deferred."
+    },
+    {
+      "path": "database/migrations/2026_08_24_employee_finance_repayments.sql",
+      "blob_sha1": "a9d219e84a1f0ca30c070448ac72603700939a7d",
+      "source_statements": 6,
+      "approved_ddl_indices": [],
+      "decision": "Repayment/outbox accounting integration deferred."
+    },
+    {
+      "path": "database/migrations/2026_08_26_employee_finance_disbursement_method.sql",
+      "blob_sha1": "b3ee990b006d27daa0ce1ba790caff47716f5091",
+      "source_statements": 2,
+      "approved_ddl_indices": [],
+      "decision": "Disbursement schema deferred."
+    },
+    {
+      "path": "database/migrations/2026_09_02_planned_late_approval_workflow.sql",
+      "blob_sha1": "f54096677acc0999f8628dde2aa0ae5ee1e7f226",
+      "source_statements": 3,
+      "approved_ddl_indices": [
+        0,
+        2
+      ],
+      "decision": "Planned-approval columns/index; no production legacy backfill."
+    },
+    {
+      "path": "database/migrations/2026_09_16_attendance_discipline.sql",
+      "blob_sha1": "7b90c445ba8689b26b6054251ce05a1d1c7dd067",
+      "source_statements": 7,
+      "approved_ddl_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "decision": "Empty discipline tables, no production rule seeds or warnings."
+    },
+    {
+      "path": "database/migrations/2026_11_05_hr_organization.sql",
+      "blob_sha1": "38b1d2a21c6df157de8c701347fc41ea04f539a7",
+      "source_statements": 6,
+      "approved_ddl_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "decision": "Empty organization tables; create one synthetic mutex row separately."
+    },
+    {
+      "path": "database/migrations/2026_11_09_attendance_capture_evidence.sql",
+      "blob_sha1": "587175a0770f74997477d87a20304de71bf538cb",
+      "source_statements": 1,
+      "approved_ddl_indices": [
+        0
+      ],
+      "decision": "Capture evidence metadata columns; no photo or GPS data."
+    }
+  ]
+}

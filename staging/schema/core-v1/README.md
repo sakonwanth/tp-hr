@@ -1,0 +1,15 @@
+# TP-HR Core Staging schema, v1 (MariaDB 10.11)
+
+This is a **fresh-database projection**, not a production migration or an activation of the complete HR/CRM application. 30 HR migrations are inventoried and pinned by Git blob SHA; 12 contain a selected set of 53 additive DDL statements. The other migrations or their data-mutation statements are deferred or superseded. No live employees, credentials, payroll, historical backups, CRM customers, external integrations, device registrations, or notifications are installed.
+
+Source: TP-HR f6050fbcf0dcd211fee5596bd9de7eafdc26c76e; TP-CRM 4ef1e7e00d37a07c1d67f0f15a36eb662f9da615. CRM DDL is projected from schema-only `docs/database/schema_key_tables.txt` (roles, users, system_settings; remove historical AUTO_INCREMENT counters, default users disabled), `migrations/2026_05_27_user_account_classification.sql` (only identity classification DDL and index, no account-specific UPDATE), and `database/migrations/2026_04_23_planned_start_time.sql` (only two planned-late DDL statements). Both projections are content-hash pinned. The existing HR 21-table and two-view baseline is preserved; the manifest's ordered DDL extends it. Four synthetic identities use invalid hashes, disabled status and TEST classification. Fixed base fixtures use non-routable email domains and mock HR records. No full production schema snapshot is imported.
+
+## Execution boundary
+
+1. Render at the exact reviewed commit: `python3 staging/schema/render_core_v1.py > tphr-core-v1.sql`. Any source/manifest change or extra/missing migration file is refused.
+2. Verify the **actual Plesk DB is empty**, account is restricted to `tphrstaging`, local-only (NOT root, admin, or production DB users), and actual MariaDB server matches major version. Do not enter real DB secrets into GitHub or chat. The SQL sets only `USE tphrstaging`.
+3. With a stop-on-error database client, import exactly the CI-verified SQL. Do not use a client with continue-on-error or blindly retry a partly applied import. SQL DDL autocommits; the final completion marker is not a transaction. If import fails, keep app offline and inspect exact state. Do not drop or repair tables automatically.
+4. Verify 44 tables and 2 views, completion marker core-v1, four disabled synthetic employees, no external tokens/API keys/real identities, selected schema contracts, and negative access to production. The CI job runs all checks on a disposable restricted account with a decoy production-named DB and exercises the unmodified TP-HR Auth logic.
+5. Keep the full HR bootstrap gate and both public maintenance pages until proper production-independent configuration, tester access, isolated sessions, network/side-effect guards, full dependencies, real APIs and mobile login are verified. Do not install or expose the CI-only test adapter.
+
+Payroll, employee finance, full CRM authentication and SSO, push, payroll settings, production calendar rules, and linked integrations require separate staging work. This profile intentionally does not change production filtering of test identities or pretend they are real employees.

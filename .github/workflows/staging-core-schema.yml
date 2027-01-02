@@ -1,0 +1,78 @@
+name: Core staging schema (MariaDB, no deployment)
+on:
+  pull_request:
+    paths:
+      - 'staging/schema/**'
+      - 'staging/auth-pilot/**'
+      - 'database/migrations/**'
+      - 'database/schema.sql'
+      - 'core/Auth.php'
+      - '.github/workflows/staging-core-schema.yml'
+permissions:
+  contents: read
+jobs:
+  reviewed-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: tphrstaging
+          MYSQL_USER: tphrstaging
+          MYSQL_PASSWORD: ci-only-stage-db-password-not-a-secret
+        ports:
+          - 127.0.0.1:13306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --protocol=TCP -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render exact reviewed sources
+        run: |
+          python3 staging/schema/render_core_v1.py > /tmp/tphr-core-v1.sql
+          sha256sum /tmp/tphr-core-v1.sql
+      - name: Initialize empty production-named decoy in disposable CI only
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          for attempt in $(seq 1 30); do
+            if mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root -e 'SELECT 1' >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root -e 'CREATE DATABASE tp_crm;'
+      - name: Install core schema as restricted Staging account (CI only)
+        env:
+          MYSQL_PWD: ci-only-stage-db-password-not-a-secret
+        run: |
+          mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u tphrstaging tphrstaging < /tmp/tphr-core-v1.sql
+          python3 staging/schema/verify_core_v1.py
+      - name: Verify incomplete or repeated installation cannot pass
+        env:
+          MYSQL_PWD: ci-only-stage-db-password-not-a-secret
+        run: |
+          if mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u tphrstaging tphrstaging < /tmp/tphr-core-v1.sql; then
+            echo 'Unexpected repeated installation'; exit 1
+          fi
+          python3 staging/schema/verify_core_v1.py
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise existing TP-HR Auth and scoped test HTTP adapter on new schema
+        env:
+          TPHR_CI_AUTH_PILOT: '1'
+          TPHR_CI_DB_PASSWORD: ci-only-stage-db-password-not-a-secret
+        run: |
+          python3 staging/auth-pilot/test_http.py
+          python3 staging/schema/verify_core_v1.py
+      - name: Verify decoy stayed empty
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          test "$(mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='tp_crm'")" = 0

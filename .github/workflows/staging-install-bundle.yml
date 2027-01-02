@@ -1,0 +1,49 @@
+name: Staging install bundle (CI only)
+on:
+  pull_request:
+    paths:
+      - 'staging/install-bundle/**'
+      - 'staging/limited-pilot/**'
+      - 'staging/schema/**'
+      - 'core/Auth.php'
+      - '.github/workflows/staging-install-bundle.yml'
+permissions:
+  contents: read
+jobs:
+  verified-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_DATABASE: tphrstaging
+          MYSQL_USER: tphrstaging
+          MYSQL_PASSWORD: ci-only-stage-db-password-not-a-secret
+        volumes:
+          - /tmp/tphr-ci-socket:/run/mysqld
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Set up local-only stage account in disposable MariaDB
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          mysql --socket=/tmp/tphr-ci-socket/mysqld.sock -u root -e "CREATE DATABASE tp_crm; CREATE USER 'tphrstaging'@'localhost' IDENTIFIED BY 'ci-only-stage-db-password-not-a-secret'; GRANT ALL PRIVILEGES ON tphrstaging.* TO 'tphrstaging'@'localhost';"
+      - name: Test deterministic bundle against real fresh disposable database
+        run: python3 staging/install-bundle/test_bundle.py
+      - name: Verify production-named decoy remained empty
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          test "$(mysql --socket=/tmp/tphr-ci-socket/mysqld.sock -u root -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='tp_crm'")" = 0

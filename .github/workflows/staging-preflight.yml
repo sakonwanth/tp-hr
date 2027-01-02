@@ -1,0 +1,133 @@
+name: Staging preflight checks (no deployment)
+on:
+  pull_request:
+    paths:
+      - 'staging/**'
+      - 'bootstrap.php'
+      - 'core/StagingActivationGate.php'
+      - 'database/schema.sql'
+      - '.github/workflows/staging-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  preflight-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: PHP lint and staging safety tests
+        run: |
+          php -l staging/plesk/preflight.php
+          php -l staging/plesk/tests/preflight-test.php
+          php -l core/StagingActivationGate.php
+          php -l bootstrap.php
+          php staging/plesk/tests/preflight-test.php
+          php staging/plesk/tests/activation-gate-test.php
+          set +e
+          APP_ENV=staging php bootstrap.php
+          status=$?
+          set -e
+          test "$status" -eq 78
+      - name: Reviewed source schema renderer
+        run: |
+          python3 -m unittest discover -s staging/schema -v
+          python3 staging/schema/render_base_schema.py > /tmp/tphr-stage-baseline.sql
+  synthetic-schema:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mysql:8.0', 'mariadb:10.11']
+    services:
+      mysql:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: tphrstaging
+          MYSQL_USER: tphrstaging
+          MYSQL_PASSWORD: ci-only-stage-db-password-not-a-secret
+        ports:
+          - 127.0.0.1:13306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --protocol=TCP -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render reviewed source with synthetic fixtures
+        run: python3 staging/schema/render_base_schema.py > /tmp/tphr-stage-baseline.sql
+      - name: Create empty decoy production-named DB only in disposable CI service
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          # The container may briefly report socket health while MySQL restarts
+          # after initialization; wait for the final TCP listener with credentials.
+          for attempt in $(seq 1 30); do
+            if mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root -e 'SELECT 1' >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root -e 'CREATE DATABASE tp_crm;'
+      - name: Import using restricted staging user against CI service
+        env:
+          MYSQL_PWD: ci-only-stage-db-password-not-a-secret
+        run: |
+          mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u tphrstaging tphrstaging < /tmp/tphr-stage-baseline.sql
+      - name: Real database baseline and isolation checks
+        run: python3 staging/schema/verify_base.py
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Real HR Auth and isolated HTTP pilot (disposable CI only)
+        env:
+          TPHR_CI_AUTH_PILOT: '1'
+          TPHR_CI_DB_PASSWORD: ci-only-stage-db-password-not-a-secret
+        run: |
+          php -l staging/auth-pilot/db.php
+          php -l staging/auth-pilot/fixtures.php
+          php -l staging/auth-pilot/router.php
+          python3 staging/auth-pilot/test_http.py
+          python3 staging/schema/verify_base.py
+      - name: Decoy database stayed empty
+        env:
+          MYSQL_PWD: ci-only-root-password
+        run: |
+          test "$(mysql --protocol=TCP -h 127.0.0.1 -P 13306 -u root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='tp_crm'")" = 0
+
+  live-static-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify inert Staging host (public GETs only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for component in hr crm; do
+            url="https://${component}-staging.tp-asset.com"
+            expected_title="TP-${component^^} Staging"
+            curl --proto '=https' --fail --silent --show-error --max-time 20 -D /tmp/stage-headers "$url/" -o /tmp/stage-index
+            grep -Fq "<title>${expected_title}</title>" /tmp/stage-index
+            grep -Fq 'noindex,nofollow,noarchive' /tmp/stage-index
+            curl --proto '=https' --fail --silent --show-error --max-time 20 "$url/robots.txt" | grep -F 'Disallow: /'
+            # Public HTTPS-only redirect and absent authentication/source routes.
+            redirect=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{redirect_url}' "http://${component}-staging.tp-asset.com/")
+            test "$redirect" = "$url/"
+            for endpoint in /login.php /.env /database/schema.sql; do
+              code=$(curl --proto '=https' --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$url$endpoint")
+              case "$code" in 403|404) printf '%s blocked (%s)\n' "$endpoint" "$code";; *) echo "unexpected status $code for $endpoint"; exit 1;; esac
+            done
+            if grep -qi '^X-Robots-Tag:.*noindex' /tmp/stage-headers; then
+              echo 'X-Robots-Tag noindex present'
+            else
+              echo 'X-Robots-Tag missing; HTML meta and robots.txt remain verified (review nginx static handling)'
+            fi
+            echo "PASS: ${component} HTTPS, maintenance page, robots.txt, redirect, and inactive application surface"
+          done
